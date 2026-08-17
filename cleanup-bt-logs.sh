@@ -260,6 +260,7 @@ clear_and_log "/www/server/panel/logs/letsencrypt.log" "SSL证书日志"
 clear_and_log "/www/server/panel/logs/terminal.log" "终端操作日志"
 
 clear_and_log "/www/server/panel/data/msg_box.db" "消息盒子数据库"
+clear_and_log "/www/server/panel/data/default.db" "消息盒子任务列表数据库"
 clear_and_log "/www/server/panel/data/db/log.db" "面板操作日志"
 clear_and_log "/www/backup/panel/db/log.db" "面板操作日志备份"
 clear_and_log "/www/server/panel/data/db/backup.db" "宝塔备份日志"
