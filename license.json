@@ -1,1 +1,13 @@
-
+{
+  "version": 1,
+  "licenses": [
+    {
+      "hash": "78dddcf2ee4d169606252aa8d7fb2bafe64c3d74f4235505d02bb4b4ecccc44f",
+      "owner": "me"
+    },
+    {
+      "hash": "dc5d353729bded02b34144129ac879b2f77b0b98d09d4bd9071e2cbff7605e83",
+      "owner": "xi"
+    }
+  ]
+}
