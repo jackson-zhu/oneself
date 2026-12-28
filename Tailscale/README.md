@@ -15,7 +15,7 @@
 
 ## macOS 用法
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/<你的仓库>/ts-setup.sh
+https://raw.githubusercontent.com/jackson-zhu/oneself/refs/heads/main/Tailscale/ts-setup.sh
 sudo /bin/bash ts-setup.sh
 ```
 
