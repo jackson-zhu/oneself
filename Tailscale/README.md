@@ -14,10 +14,6 @@
 两个脚本菜单一样:1 被控端 / 2 控制端 / 3 直连检测 / 4 卸载 / q 退出。
 
 ## macOS 用法
-先安装Homebrew
-```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/<你的仓库>/ts-setup.sh
 sudo /bin/bash ts-setup.sh
@@ -27,6 +23,9 @@ sudo /bin/bash ts-setup.sh
   新版 macOS 默认 shell 是 zsh,直接跑会报错)。
 - 前置:装好 Homebrew;机器上不能有 GUI 版 `/Applications/Tailscale.app`
   (两个守护进程会抢 socket,脚本会检测并拒绝)。
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
 - 被控端开机自启(LaunchDaemon),不用登录桌面就能连。
 
 ## Windows 用法
