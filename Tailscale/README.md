@@ -14,7 +14,10 @@
 两个脚本菜单一样:1 被控端 / 2 控制端 / 3 直连检测 / 4 卸载 / q 退出。
 
 ## macOS 用法
-
+先安装Homebrew
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/<你的仓库>/ts-setup.sh
 sudo /bin/bash ts-setup.sh
