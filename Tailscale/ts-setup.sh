@@ -108,6 +108,45 @@ ensure_tailscale() {
   fi
 }
 
+# ==================== MagicDNS 解析 ====================
+#
+# formula 版 tailscaled 不配置系统 DNS (官方 wiki 明说要自己设),
+# 所以后台开了 MagicDNS, 这台 Mac 上 open vnc://mac-server 短名字
+# 照样解析不了。解法不是把整机 DNS 改成 100.100.100.100 (守护进程
+# 一挂全机断 DNS), 而是 scoped resolver: 只让 *.ts.net 走
+# Tailscale 内置解析器, 其他域名完全不受影响。
+# 代价: 只能用全名 mac-server.<tailnet>.ts.net, 短名字不行。
+
+MAGICDNS_RESOLVER=/etc/resolver/ts.net
+
+setup_magicdns_resolver() {
+  if [[ -f "$MAGICDNS_RESOLVER" ]] && \
+     grep -q '^nameserver 100\.100\.100\.100$' "$MAGICDNS_RESOLVER"; then
+    log "MagicDNS scoped resolver 已存在 ($MAGICDNS_RESOLVER)"
+    return 0
+  fi
+  if [[ -f "$MAGICDNS_RESOLVER" ]]; then
+    warn "$MAGICDNS_RESOLVER 已存在且内容不同, 不覆盖; MagicDNS 全名可能解析不了, 用 100.x IP 连接不受影响"
+    return 0
+  fi
+  mkdir -p /etc/resolver
+  printf 'nameserver 100.100.100.100\nsearch_order 1\ntimeout 5\n' \
+    > "$MAGICDNS_RESOLVER"
+  dscacheutil -flushcache 2>/dev/null || true
+  log "已写 MagicDNS scoped resolver: $MAGICDNS_RESOLVER (只影响 *.ts.net)"
+}
+
+# 本机 MagicDNS 全名, 拿不到后缀就返回空 (后台没开 MagicDNS 时)
+magicdns_fqdn() {
+  local host="$1" suffix
+  suffix=$("$TS" status --json 2>/dev/null | \
+    sed -n 's/.*"MagicDNSSuffix":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+  if [[ -n "$suffix" ]]; then
+    echo "$host.$suffix"
+  fi
+  return 0
+}
+
 # ==================== 入网登录 ====================
 
 # 参数: $1=role (server|client)
@@ -141,12 +180,20 @@ do_up() {
     "$TS" up --hostname="$host" | zh
   fi
 
-  local ip4
+  setup_magicdns_resolver
+
+  local ip4 fqdn
   ip4=$("$TS" ip -4 | head -n 1)
+  fqdn=$(magicdns_fqdn "$host")
   echo
   log "======= 入网完成 (角色: $role) ======="
   echo "  本机名字     : $host"
   echo "  本机 Tailscale IP: $ip4"
+  if [[ -n "$fqdn" ]]; then
+    echo "  本机 MagicDNS 全名: $fqdn"
+  else
+    warn "没拿到 MagicDNS 后缀 (后台 DNS 页确认 MagicDNS 已开); 连接用上面的 100.x IP 即可, IP 是固定的"
+  fi
   echo
   "$TS" status | zh || true
   echo
@@ -160,11 +207,17 @@ do_up() {
 
   控制端连本机:  open vnc://$ip4
 EOF
+    if [[ -n "$fqdn" ]]; then
+      echo "             或 open vnc://$fqdn   (全名才行, 短名字 $host 在 Mac formula 版上解析不了)"
+    fi
   else
     cat <<EOF
   【控制端日常使用】
-    open vnc://<被控端的 100.x.x.x>     # 连被控端屏幕共享
+    open vnc://<被控端的 100.x.x.x>     # 连被控端屏幕共享, IP 固定记一次即可
+    open vnc://<被控端全名>             # 如 mac-server.<tailnet>.ts.net
     sudo $TS status                     # 看各设备在线/直连/中继状态
+    注意: Mac formula 版上短名字 (open vnc://mac-server) 解析不了,
+          这是它不配系统 DNS 的限制, 用 IP 或全名; Windows 客户端没这问题。
 
   两台都入网后, 跑本脚本选 3 测一下是直连还是走中继。
 EOF
@@ -224,6 +277,12 @@ uninstall_mac() {
   "$BREW_PREFIX/bin/brew" services stop tailscale 2>/dev/null || true
   sudo -u "$SUDO_USER" -H "$BREW_PREFIX/bin/brew" uninstall --formula tailscale
   rm -rf /Library/Tailscale
+  # scoped resolver 只在内容是我们写的那份时才删
+  if [[ -f "$MAGICDNS_RESOLVER" ]] && \
+     grep -q '^nameserver 100\.100\.100\.100$' "$MAGICDNS_RESOLVER"; then
+    rm -f "$MAGICDNS_RESOLVER"
+    log "已删除 MagicDNS scoped resolver ($MAGICDNS_RESOLVER)"
+  fi
   log "已卸载。Tailscale 后台 Machines 页里这台设备的记录需手动删除"
 }
 
