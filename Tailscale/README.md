@@ -14,8 +14,9 @@
 两个脚本菜单一样:1 被控端 / 2 控制端 / 3 直连检测 / 4 卸载 / q 退出。
 
 ## macOS 用法
+
 ```bash
-https://raw.githubusercontent.com/jackson-zhu/oneself/refs/heads/main/Tailscale/ts-setup.sh
+curl -fsSLO https://raw.githubusercontent.com/<你的仓库>/ts-setup.sh
 sudo /bin/bash ts-setup.sh
 ```
 
@@ -23,9 +24,6 @@ sudo /bin/bash ts-setup.sh
   新版 macOS 默认 shell 是 zsh,直接跑会报错)。
 - 前置:装好 Homebrew;机器上不能有 GUI 版 `/Applications/Tailscale.app`
   (两个守护进程会抢 socket,脚本会检测并拒绝)。
-```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
 - 被控端开机自启(LaunchDaemon),不用登录桌面就能连。
 
 ## Windows 用法
@@ -61,12 +59,22 @@ powershell -ExecutionPolicy Bypass -File .\ts-setup.ps1
 ## 日常连接
 
 ```bash
-# 控制端 Mac 连被控端 Mac
+# 控制端 Mac 连被控端 Mac (IP 固定, 记一次即可)
 open vnc://<被控端的 100.x.x.x>
+# 或用 MagicDNS 全名 (入网完成时脚本会打印)
+open vnc://mac-server.<tailnet>.ts.net
 
 # 控制端 Windows 连被控端 Windows
 mstsc /v:<被控端的 100.x.x.x>
 ```
+
+注意 Mac formula 版的 MagicDNS 限制:它不配置系统 DNS,后台开了
+MagicDNS,这台 Mac 上短名字 `open vnc://mac-server` 也解析不了
+(Windows 客户端没这问题)。脚本入网后会写一个 scoped resolver
+`/etc/resolver/ts.net`,只让 `*.ts.net` 走 Tailscale 内置解析器
+100.100.100.100,其他域名不受影响——不要把整机 DNS 改成
+100.100.100.100,守护进程一挂全机断 DNS。卸载菜单 4 会一并删掉
+这个 resolver 文件(内容被改过则保留)。
 
 ## 能不能退 VPS:看直连检测
 
