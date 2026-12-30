@@ -1,4 +1,4 @@
-﻿# Tailscale 组网一键脚本 (Windows)
+# Tailscale 组网一键脚本 (Windows)
 #
 # 拓扑:
 #   被控端 (Mac/Win) ──┐
